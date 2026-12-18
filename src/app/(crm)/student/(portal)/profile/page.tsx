@@ -95,11 +95,24 @@ export default function ProfilePage() {
     if (!newPass || newPass.length < 6) { toast.error('Password must be at least 6 characters'); return }
     if (newPass !== confirmPass) { toast.error('Passwords do not match'); return }
     setChangingPass(true)
-    const { error } = await supabase.auth.updateUser({ password: newPass })
-    setChangingPass(false)
-    if (error) { toast.error(error.message); return }
-    toast.success('Password changed successfully!')
-    setOldPass(''); setNewPass(''); setConfirmPass('')
+    try {
+      const res = await fetch('/api/students/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: newPass }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(json.error ?? 'Failed to change password')
+        return
+      }
+      toast.success('Password changed successfully!')
+      setOldPass(''); setNewPass(''); setConfirmPass('')
+    } catch {
+      toast.error('Something went wrong. Please try again.')
+    } finally {
+      setChangingPass(false)
+    }
   }
 
   function fmtEnroll(n: string) {
